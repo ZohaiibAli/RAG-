@@ -1,9 +1,41 @@
-# RAG Document Chat
+# RAG Chatbot
 
 An end-to-end Retrieval-Augmented Generation (RAG) pipeline with a Streamlit web app.
 Upload documents, ask questions, and get answers with cited sources.
 
 **Live app:** _paste your Streamlit link here after deploying_
+
+## Assignment requirements
+
+| Requirement | Where it is done |
+|---|---|
+| 1. Complete RAG pipeline | `rag_pipeline.py`, from `load_document` to `generate_answer` |
+| 2. Upload documents | Sidebar uploader: PDF, DOCX, TXT, Markdown |
+| 3. Chunking and embeddings | `split_pages`; FastEmbed `bge-small-en-v1.5` |
+| 4. Vector database | FAISS index in `VectorStore` (held in memory for each session) |
+| 5. Semantic search | `VectorStore.search`, cosine similarity |
+| 6. LLM connection | Groq API in `generate_answer` |
+| 7. Chatbot interface | `app.py` chat, combined with the conventional chatbot in `chatbot.py` |
+
+## How the chatbot decides
+
+```
+User message
+  |-- small talk (hi, thanks, bye, help)? -> fixed reply from the conventional chatbot
+  |-- no document loaded?                 -> asks the user to upload one
+  |-- otherwise                           -> RAG: search the documents, answer with citations
+```
+
+Answers are grounded in the uploaded documents: the model is instructed to use only the
+retrieved passages and to say so when they do not contain the answer.
+
+## Screenshots
+
+![Home page](screenshots/1_home.png)
+![Uploaded document](screenshots/2_uploaded.png)
+![Answer from the document](screenshots/3_answer.png)
+![Retrieved sources](screenshots/4_sources.png)
+![Question outside the document](screenshots/5_not_in_document.png)
 
 ## Pipeline
 
@@ -24,6 +56,7 @@ Question -> rewrite follow-up -> Embed -> Retrieve top-k -> Prompt + LLM -> Answ
 
 ## Features
 
+- Conventional chatbot replies for greetings, thanks and help
 - Multiple file upload (PDF, DOCX, TXT, Markdown)
 - Adjustable chunk size, overlap, top-k and temperature
 - Streaming answers with source passages and similarity scores
@@ -35,6 +68,8 @@ Question -> rewrite follow-up -> Embed -> Retrieve top-k -> Prompt + LLM -> Answ
 ```
 app.py                  Streamlit user interface
 rag_pipeline.py         The RAG pipeline
+chatbot.py              Conventional rule-based chatbot for small talk
+screenshots/            Pictures of the working app
 requirements.txt        Python packages
 sample_docs/            Sample document
 .streamlit/config.toml  Theme and upload limit
