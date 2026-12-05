@@ -9,13 +9,45 @@ import rag_pipeline as rag
 
 SAMPLE_FILE = Path(__file__).parent / "sample_docs" / "rag_guide.md"
 MODELS = ["openai/gpt-oss-120b", "openai/gpt-oss-20b"]
+AVATARS = {"user": ":material/person:", "assistant": ":material/eco:"}
 SUGGESTIONS = [
     "What is RAG?",
     "Why is chunk overlap useful?",
     "What are the limitations of RAG?",
 ]
 
-st.set_page_config(page_title="RAG document chat", page_icon=":material/menu_book:")
+STYLE = """
+<style>
+.hero {
+    background: linear-gradient(135deg, #064e3b 0%, #047857 55%, #10b981 100%);
+    border-radius: 1.25rem;
+    padding: 1.75rem 2rem;
+    box-shadow: 0 10px 28px rgba(4, 120, 87, 0.25);
+}
+.hero h1 { color: #ffffff; font-size: 2rem; margin: 0; padding: 0; }
+.hero p { color: #d1fae5; margin: 0.5rem 0 0; }
+.stButton button[kind="primary"]:enabled { color: #062e22; font-weight: 600; }
+.stButton button:disabled { color: #8fc7b0; }
+</style>
+"""
+
+HERO = """
+<div class="hero">
+  <h1>🌿 Chat with your documents</h1>
+  <p>Upload files, ask questions and get answers with cited sources.</p>
+</div>
+"""
+
+STEPS = [
+    (":material/upload_file:", "Load", "Read text from your files"),
+    (":material/content_cut:", "Chunk", "Split it into overlapping pieces"),
+    (":material/hub:", "Embed", "Turn each chunk into a vector"),
+    (":material/database:", "Store", "Index the vectors with FAISS"),
+    (":material/search:", "Retrieve", "Find the chunks closest to your question"),
+    (":material/auto_awesome:", "Generate", "Answer with citations using Groq"),
+]
+
+st.set_page_config(page_title="RAG document chat", page_icon="🌿", layout="centered")
 
 st.session_state.setdefault("messages", [])
 st.session_state.setdefault("store", None)
@@ -67,7 +99,7 @@ def show_sources(sources: list[dict]) -> None:
 
 # Sidebar: configuration and document ingestion
 with st.sidebar:
-    st.header("Documents")
+    st.header(":material/eco: Documents")
     uploads = st.file_uploader(
         "Upload files", type=rag.SUPPORTED_TYPES, accept_multiple_files=True
     )
@@ -98,36 +130,36 @@ with st.sidebar:
 
 
 # Main area: chat
-st.title("Chat with your documents")
-st.caption("A Retrieval-Augmented Generation app built with FastEmbed, FAISS, Groq and Streamlit.")
+st.html(STYLE + HERO)
+
+with st.container(horizontal=True, horizontal_alignment="center"):
+    for tool in ["FastEmbed", "FAISS", "Groq", "Streamlit"]:
+        st.badge(tool, color="green")
 
 store = st.session_state.store
 
 if store is None:
-    st.info(
+    st.success(
         "Upload documents in the sidebar and click **Process documents**, "
         "or click **Try the sample document**.",
         icon=":material/upload_file:",
     )
-    with st.container(border=True):
-        st.subheader("How it works")
-        st.markdown(
-            "1. **Load** the text from your files\n"
-            "2. **Chunk** it into overlapping pieces\n"
-            "3. **Embed** each chunk with `BAAI/bge-small-en-v1.5`\n"
-            "4. **Store** the vectors in a FAISS index\n"
-            "5. **Retrieve** the chunks closest to your question\n"
-            "6. **Generate** an answer with citations using a Groq-hosted model"
-        )
+    st.subheader("How it works")
+    for row in (STEPS[:3], STEPS[3:]):
+        for column, (icon, title, text) in zip(st.columns(3), row):
+            with column.container(border=True, height="stretch"):
+                st.markdown(f"### :green[{icon}]")
+                st.markdown(f"**{title}**")
+                st.caption(text)
     st.stop()
 
 with st.container(horizontal=True):
-    st.metric("Documents", len(st.session_state.doc_names), border=True)
-    st.metric("Chunks indexed", len(store.chunks), border=True)
+    st.metric(":material/description: Documents", len(st.session_state.doc_names), border=True)
+    st.metric(":material/dataset: Chunks indexed", len(store.chunks), border=True)
 st.caption("Indexed: " + ", ".join(st.session_state.doc_names))
 
 for message in st.session_state.messages:
-    with st.chat_message(message["role"]):
+    with st.chat_message(message["role"], avatar=AVATARS[message["role"]]):
         st.markdown(message["content"])
         if message.get("sources"):
             show_sources(message["sources"])
@@ -144,10 +176,10 @@ if question:
         st.stop()
 
     history = list(st.session_state.messages)
-    with st.chat_message("user"):
+    with st.chat_message("user", avatar=AVATARS["user"]):
         st.markdown(question)
 
-    with st.chat_message("assistant"):
+    with st.chat_message("assistant", avatar=AVATARS["assistant"]):
         try:
             client = groq.Groq(api_key=api_key)
             with st.spinner("Searching your documents..."):
